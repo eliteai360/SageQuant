@@ -1,0 +1,131 @@
+# ============================================================
+# SageQuant 全局配置
+# ============================================================
+
+project:
+  name: SageQuant
+  version: 0.1.0
+  author: "兵哥 & 妞博士"
+
+# ----------------------------------------------------------
+# 数据源配置
+# ----------------------------------------------------------
+data:
+  # 历史数据起止
+  start_date: "2015-01-01"
+  end_date: "today"
+  
+  # 股票池
+  stock_pools:
+    hs300: "000300.SH"      # 沪深300
+    zz500: "000905.SH"      # 中证500
+    zz1000: "000852.SH"     # 中证1000
+    all_a: "all"            # 全A（剔除ST/新股）
+  
+  # 数据源开关
+  sources:
+    mootdx: true            # 行情K线/盘口/财务 (TCP 7709)
+    tencent: true           # PE/PB/市值/涨跌停 (HTTP)
+    akshare: true           # 研报/一致预期/新闻/公告
+    ths_hot: true           # 同花顺强势股题材归因
+    ths_north: true         # 北向资金分钟级
+    baidu: true             # 概念板块/资金流向
+    dragon_tiger: true      # 龙虎榜/席位
+    lockup: true            # 限售解禁
+  
+  # DuckDB 数据库路径
+  database: "data/database/sagequant.duckdb"
+  
+  # ETL 调度
+  etl:
+    cron: "30 15 * * 1-5"   # 每个交易日 15:30
+    retry: 3
+    timeout: 600
+
+# ----------------------------------------------------------
+# 因子配置
+# ----------------------------------------------------------
+factors:
+  # 默认因子集（用于多因子策略）
+  default_set:
+    - pe_fwd          # 前向PE
+    - peg             # PEG
+    - momentum_3m     # 3月动量
+    - momentum_1m_rev # 1月反转
+    - north_flow_5d   # 北向5日净买
+    - main_force_flow # 主力资金流
+    - roe_ttm         # ROE(TTM)
+    - turnover_5d     # 5日换手率
+  
+  # 因子类别
+  categories:
+    value: [pe_fwd, pe_ttm, pb, ps, peg, fcf_yield, ev_ebitda, dividend_yield]
+    momentum: [momentum_1m, momentum_3m, momentum_6m, momentum_12m, rsi_14, macd_signal]
+    flow: [north_flow_5d, north_flow_20d, main_force_flow, large_order_ratio, dragon_net_buy]
+    sentiment: [ths_hot_score, analyst_upgrade, report_count, news_sentiment]
+    quality: [roe_ttm, gross_margin, net_margin, debt_ratio, cash_flow_ratio]
+    alternative: [concept_heat, lockup_pressure, shareholder_change, inst_coverage]
+
+# ----------------------------------------------------------
+# 回测配置
+# ----------------------------------------------------------
+backtest:
+  engine: backtrader      # backtrader / vectorbt
+  initial_cash: 1000000   # 初始资金 100万
+  commission: 0.0003      # 佣金万3
+  slippage: 0.001         # 滑点 0.1%
+  benchmark: "000300.SH"  # 基准
+  
+  # 回测评估阈值
+  thresholds:
+    min_sharpe: 1.2
+    max_drawdown: 0.25    # 25%
+    min_win_rate: 0.55
+    min_annual_return: 0.15  # 年化15%
+
+# ----------------------------------------------------------
+# 风控配置
+# ----------------------------------------------------------
+risk:
+  # 仓位限制
+  max_position_per_stock: 0.20   # 单票 ≤ 20%
+  max_position_total: 0.95       # 总仓位 ≤ 95%
+  max_industry_exposure: 0.30    # 单行业 ≤ 30%
+  
+  # 止损止盈
+  stop_loss_daily: -0.03         # 日内止损 -3%
+  stop_loss_total: -0.08         # 累计止损 -8%
+  take_profit: 0.20              # 止盈 +20%
+  
+  # 熔断
+  circuit_breaker:
+    daily_drawdown: 0.05         # 日回撤 > 5% → 熔断
+    weekly_drawdown: 0.10        # 周回撤 > 10% → 暂停
+
+# ----------------------------------------------------------
+# 执行配置
+# ----------------------------------------------------------
+execution:
+  # 信号生成
+  signal:
+    generate_time: "14:30"       # 盘中信号生成时间
+    rebalance_freq: monthly      # 调仓频率
+    
+  # QMT（Windows侧配置）
+  qmt:
+    path: "C:\\国金证券QMT\\userdata_mini"
+    account: ""                  # 资金账号
+    trade_mode: simulate         # simulate / live
+
+# ----------------------------------------------------------
+# 监控告警
+# ----------------------------------------------------------
+monitor:
+  wechat:
+    enabled: true                # 微信推送
+    events:
+      - trade_signal             # 交易信号
+      - order_fill               # 成交确认
+      - stop_loss                # 止损触发
+      - circuit_breaker          # 熔断
+      - daily_summary            # 日终汇总

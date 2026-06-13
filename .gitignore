@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+venv/
+.venv/
+
+# 数据文件（太大）
+data/database/*.duckdb
+data/database/*.wal
+data/cache/
+
+# 日志
+logs/
+*.log
+
+# 环境
+.env
+.venv
+
+# IDE
+.vscode/
+.idea/
+
+# 报告输出
+reports/signals/
+reports/*.json
+
+# 临时
+*.tmp
+.DS_Store
